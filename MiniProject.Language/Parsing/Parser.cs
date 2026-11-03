@@ -77,7 +77,7 @@ public class Parser
         List<Param> ps = [];
         while (!Check(R_PAREN))
         {
-            Token ident = Expect(IDENT);
+            Token ident = Expect(IDENTIFIER);
             Expect(COLON);
             ps.Add(new Param(ident.Lexeme, ParseType()));
             if (!Check(COMMA)) break;
@@ -90,7 +90,7 @@ public class Parser
     private D_Func ParseFunc()
     {
         Expect(FUNC);
-        Token name = Expect(IDENT);
+        Token name = Expect(IDENTIFIER);
         Expect(L_PAREN);
         IReadOnlyList<Param> ps = ParseParams();
         Expect(R_PAREN);
@@ -128,8 +128,8 @@ public class Parser
     {
         // prefix expressions
         E_LitParselet lit = new();
-        Register(INT_LIT, lit); Register(REAL_LIT, lit); Register(TRUE_LIT, lit); Register(FALSE_LIT, lit);
-        Register(IDENT, new E_VarParselet());
+        Register(NAT_LIT, lit); Register(REAL_LIT, lit); Register(TRUE_LIT, lit); Register(FALSE_LIT, lit);
+        Register(IDENTIFIER, new E_VarParselet());
         Register(SUB, new E_UnaryNegateParselet());
         Register(L_PAREN, new E_GroupParselet());
         Register(LAMBDA, new E_LambdaParselet());
@@ -157,7 +157,7 @@ public class Parser
         Register(IF,    new S_CondParselet());
         Register(RET,   new S_ReturnParselet());
         Register(PRINT, new S_PrintParselet());
-        Register(IDENT, new S_AssignParselet());               // IDENT leads an assignment statement
+        Register(IDENTIFIER, new S_AssignParselet());               // IDENT leads an assignment statement
 
         // types
         BaseTypeParselet baseType = new();

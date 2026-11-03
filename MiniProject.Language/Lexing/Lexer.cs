@@ -128,7 +128,7 @@ public class Lexer
             i++;
         }
 
-        tokens.Add(new Token(seenDot ? REAL_LIT : INT_LIT, scratchpad.ToString()));
+        tokens.Add(new Token(seenDot ? REAL_LIT : NAT_LIT, scratchpad.ToString()));
         scratchpad.Clear();
     }
 
@@ -147,6 +147,6 @@ public class Lexer
         if (keywords.TryGetValue(word, out TokenType type))
             tokens.Add(new Token(type, scratchpad.ToString()));
         else
-            tokens.Add(new Token(IDENT, word));
+            tokens.Add(new Token(IDENTIFIER, word));
     }
 }

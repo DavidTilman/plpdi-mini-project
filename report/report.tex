@@ -1,14 +1,31 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[margin=2cm]{geometry}   % tighten toward 1.5cm if you run over 3 pages
+\usepackage[margin=1.4cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{mathpartir}
 \usepackage{listings}
 \usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[compact]{titlesec}
 \usepackage[hidelinks]{hyperref}
+
+\usepackage[backend=biber,style=ieee]{biblatex}   % or style=numeric / apa
+\addbibresource{refs.bib}
+
+% --- Physical compaction: tighten vertical whitespace throughout -----------
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{1em}
+\titlespacing*{\section}{0pt}{1.0ex plus 0.3ex minus 0.2ex}{0.5ex plus 0.1ex}
+\titlespacing*{\subsection}{0pt}{0.7ex plus 0.2ex minus 0.1ex}{0.3ex plus 0.1ex}
+\titlespacing*{\subsubsection}{0pt}{0.5ex plus 0.2ex minus 0.1ex}{0.2ex plus 0.1ex}
+\setlength{\abovedisplayskip}{3pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{3pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{0pt plus 1pt}
+\setlength{\belowdisplayshortskip}{2pt plus 1pt minus 1pt}
+\lstset{aboveskip=4pt,belowskip=4pt}
 
 \lstset{
   basicstyle=\ttfamily\small,
@@ -16,10 +33,12 @@
   morekeywords={Func,Print,Read,Lambda,Var,While,If,Else,Ret,Nat,Int,Real,Bool,True,False},
   columns=fullflexible,
   frame=single,
+  breaklines=true,
+  breakatwhitespace=true,
 }
 
 % --- Front matter details -------------------------------------------------
-\newcommand{\langname}{Numa}                    
+\newcommand{\langname}{D.I.M.P.L}
 \newcommand{\studentid}{2763839}
 \newcommand{\giturl}{https://github.com/DavidTilman/plpdi-mini-project}
 \newcommand{\githash}{TODO}                     % TODO: commit hash to be assessed
@@ -342,7 +361,7 @@
 	{\config{p} \eval \config{\sigma'}}
 }
 
-\title{\langname}
+\title{\langname \\ David's Imperative Mini Project Language}
 \author{David Tilman \\ Student ID: \studentid}
 \date{\today}
 
@@ -355,12 +374,12 @@
     Commit:     & \texttt{\githash}
   \end{tabular}
 \end{center}
-
+\pagebreak
 % ==========================================================================
 % MAIN TEXT: 3 PAGES MAX (non-extended). Put the KEY / distinctive rules here
 % with prose that shows understanding; push the FULL rule sets to the appendix.
 % SCOPE: IMP core + functions/lambdas/closures + numeric-subtyping type system.
-% NO lists, NO records. (Borrow from the numa repo, deleting those productions.)
+% NO lists, NO records. 
 % ==========================================================================
 
 % ==========================================================================
@@ -370,15 +389,32 @@
 % extensions explicitly: (1) first-class functions with closures and static
 % scoping; (2) a static type system with numeric subtyping Nat <: Int <: Real.
 
+\subsection{Description}
+A small imperative, statically-typed, interpreted language, with first-class functions, and lambda applications.
+\begin{itemize}[nosep]
+	\item $\kw{Nat},\kw{Int},\kw{Real},\kw{Bool}$ and function types, with numeric widening.
+	\item Full arithmetic expressions with boolean, logical, and ternary comparison.
+	\item Typed declaration, read/print I/O, static-typed assignment, while, if/else, return.
+	\item Implementation: Written in \texttt{C\#}. Lexer $\to$ Pratt-style precedence-climbing Parser $\to$ Type Checker $\to$ Tree-walking Interpreter (immutable environment of mutable refs; types erased at runtime).
+\end{itemize}
+
+\subsection{Functions, Closures, Static Scoping}
+
+DIMPL implements function and lambda application. One can define functions and their parameters, a function body block, and call them with arguments.
+
+This requires the idea of a closure. In DIMPL, a closure is produced by both function definitions, and lambda applications. A closure is a first class value, it can be used anywhere a value is expected. It is essentially a record of a list of parameters that need to be bound to run the closure, the function body block, and the environment it was \emph{defined} in (meaning that they can see previously defined variables). This is the meaning of static scoping. Functions however, are scoped differently, they can see functions defined anywhere else in the program, but \emph{not} variables, only their own parameters.
+
+\subsection{Static Typing with Numeric Sub-Typing}
+DIMPL is statically typed, meaning that variable's have a type that cannot be changed. It also differentiates between variable \emph{declaration} and \emph{use}.
+
+It uses numeric sub-typing, a small form of polymorphism. Given that reals contain both all naturals and integers, one can assign either to a real in DIMPL. An example: \lstinline|Var x : Real = 3;|. We do not allow \lstinline|Var x : Nat = 4.5;|, hence, sub-typing.
 
 % ==========================================================================
 \section{Formal Syntax and Semantics}
 
 \subsection{Abstract Syntax}
 % BNF for: operators, types (base + function types), expressions, blocks,
-% statements, declarations (Func), programs. Borrow from numa; drop the list
-% and record productions.
-%
+% statements, declarations (Func), programs. 
 \[
 \begin{array}{rcll}
 	  \oplus & ::=  & \kw{+} \mid \kw{-} \mid \kw{*} \mid \kw{/} \mid \kw{\%}
@@ -393,7 +429,7 @@
 	& \mid & \kw{Ret}\ e \mid \kw{Print}\ e                                                                                            & \text{return or print}                  \\
 	d & ::= & \kw{Func}\ F\ (x_1 : \tau_1, \dots, x_n : \tau_n) : \tau = b                                                             & \text{function declaration}             \\
 	b      & ::=  & \{\, s_1;\ \dots;\ s_n; \,\}                                                                                       & \text{block } (n \ge 0)                 \\
-	c      & ::=  & d \mid s                                                                                                           & \text{top-level item}                   \\
+	c      & ::=  & d \mid s                                                                                                           & \text{commands (top-level)}                   \\
 	p      & ::=  & c_1;\ \dots;\ c_n;                                                                                                 & \text{program}
 \end{array}
 \]
@@ -412,10 +448,185 @@ $\mathrm{Num} = \{\kw{Nat}, \kw{Int}, \kw{Real}\}$ for the numeric types:
 $\mathsf{neg}$ types unary negation (widening a $\kw{Nat}$ to $\kw{Int}$),
 $\mathsf{widest}$ is the least upper bound of $\sqsubseteq$ (used by the ternary),
 and $\mathsf{sig}$ gives the result type of a binary operator.
-\[ \fneg \qquad \fwidest \]
-\[ \fsig \]
+
+We use numeric sub-typing. At lex-time we cannot know if a whole literal number is intended to be $\kw{Nat}$ or $\kw{Int}$. We define $\kw{Nat}\sqsubseteq\kw{Int}\sqsubseteq\kw{Real}$ to say that if something expects an $\kw{Int}$, we can pass a $\kw{Nat}$ but not $\kw{Real}$. This is encoded in the $\rn{S-}$ rules.
+
+\subsubsection{Judgements}
+We make 4 kinds of judgements:
+\[
+\begin{array}{cccc}
+	\Gamma\vdash e:\tau \qquad&
+	\Gamma\vdash_{\tau_r} s \dashv\Gamma' \qquad&
+	\Gamma\vdash b \dashv\Gamma' \qquad &
+	\vdash p\ \text{is well typed}
+\end{array}
+\]
+We write $\Gamma$ as a \emph{typing context}: $\Gamma:\kw{Var}\to\tau$. It returns the type of a variable. It is not defined for variables it has not been extended with, and we can extend a context with $\Gamma,x:\tau$.
+
+Expressions have a type (they evaluate to a value of type $\tau$). This is not the case for statements; consider \lstinline|Var x : Int = 10;|, this does not have a type, but we can make a judgement about \emph{whether it is well typed}, and what changes to the typing context we make. Blocks are similarly just sequential statements. Statements also carry a return type $\tau_r$. $\tau_r$ is set in $\rn{TB-BLOCK}$ and as $\bullet$ in $\rn{TP-PROG}$. When $\bullet$, the block must \emph{not} return a type. $\rn{TS-RET}$ checks that it is returning the correct type.  A program doesn't even start with a typing context, we build one in the rules premises.
+
+\subsubsection{Distinctive Rules}
 
 \begin{mathpar}
+	\TEAPP \\
+	\TELAMBDA
+\end{mathpar}
+
+$\rn{TE-APP}$ checks that:
+\begin{enumerate}[nosep]
+	\item $\Gamma \vdash e : (\tau_1, \ldots, \tau_n) \to \tau $: the target expression is a function type $(\tau_1, \ldots, \tau_n) \to \tau$. No other type can be applied to.
+	\item $\Gamma \vdash e_i : \tau'_i \quad \tau'_i \sqsubseteq \tau_i \quad (1 \le i \le n)$: each argument $e_i$ is of type $\tau'_i$, and that type is \emph{assignable} to $\tau_i$. Note that $\tau'_i\sqsubseteq\tau_i$ is usable on non-numeric types, provided that they are equal, through the reflexivity rule $\rn{S-REF}$.
+\end{enumerate}
+
+The expression as a whole then evaluates to the functions return type $\tau$.
+
+$\rn{TE-LAMBDA}$ is similar: it checks that with each parameter set to the given type, the lambda body is of a type assignable to it's return type $\tau$, and evaluates to it's \emph{function type}.
+
+$$
+\TPPROG
+$$
+The main program rule $\rn{TP-PROG}$:
+\begin{enumerate}[nosep]
+	\item builds a new typing context $\Gamma_0$, extended with the function types of each function $f_j$.
+	\item checks that each function $f_j$ is well typed by checking the function block $b_j$'s type, in a typing context extended with each parameters $x_{j,i}$ type $\tau_{j,i}$.
+	\item type checks a new block containing all the top-level statements of the program, ensuring that it \emph{never} returns ($\tau_r=\bullet$).
+\end{enumerate}
+
+\subsection{Operational Semantics}
+% Notation (rho : Var -> Loc, sigma : Loc -> Value, closures, outcomes
+% normal | ret v), the judgement forms, then the DISTINCTIVE rules:
+%   - E-APP (closures, fresh locations, static scoping);
+%   - P-PROG (hoisting: every closure captures rho_g);
+%   - S-WHILE-T / S-WHILE-RET (outcome threading).
+% Trivial rules (E-NUM, E-VAR, S-ASSIGN, B-SEQ, ...) -> Appendix B.
+%
+\subsubsection{Notation}
+We write:
+\begin{itemize}[nosep]
+	\item $\overline x$ to mean $x_1,\ldots,x_n$.
+	\item $\rho : \kw{Var} \to \kw{Loc}$ to mean an environment that maps variable names to the location that their value is stored at. 
+	\item $\sigma : \kw{Loc} -> \kw{Value}$ to mean a state that reads the value of a location.
+	\item $\clo{\overline x}{b}{\rho}$ to mean a closure. It is a first class value, meaning it can be used anywhere another value could be. It can be viewed as a record of a block body, a list of parameters to be bound, and the environment in which it was defined. Closures are statically scoped ($\rho$ in any closure contains all variables defined in its scope).
+\end{itemize}
+
+\subsubsection{Judgements}
+We will make 4 kinds of judgements about expressions $e$, statements $s$, blocks $b$, and the program $p$:
+\[
+\begin{array}{cccc}
+	\config{ e, \rho, \sigma }\eval\config{ v, \sigma' } \qquad&
+	\config{s,\rho,\sigma}\eval\config{r,\rho',\sigma'} \qquad&
+	\config{b,\rho,\sigma}\eval \config{r,\sigma'} \qquad&
+	\config{p}\eval\config{\sigma'} 
+\end{array}
+\]
+Aside from $p$ (which builds its own environment), each of $e,s,b$ are evaluated/executed in an enviroment $\rho$ and state $\sigma$. 
+
+We see that, because expressions are only \emph{pieces} of a statement, they cannot mutate $\rho$, and do not need to evaluate one. In fact, the only rules that do mutate $\rho$ are $\rn{S-DECL}$ and $\rn{S-READ}$. An expression can however mutate $\sigma$, through $\rn{E-APP}$ (because it contains a block).
+
+A statement evaluates to a result $r\in\{\kw{normal}, \kw{ret}\ v\}$ where a $\kw{normal}$ statement executes stand-alone (\lstinline|x := 10;|), and a statement $\kw{ret}\ v$ returns \emph{with a value} (\lstinline|Ret 10;|).
+
+We also see that blocks do not need to evaluate a $\rho$. This is because a block has its own environment, which is `thrown away' are execution, and the calling $\rho$ is used afterwards. 
+
+Technically, we do not need to return a $\sigma$ from $p$ either. We leave this present for completeness, and to make proofs useful. The only real output from a program comes from printing to console.
+
+\subsubsection{Distinctive Rules}
+$$
+	\EAPP
+$$
+The application rule. It's premises check that:
+\begin{enumerate}[nosep]
+	\item $\config{e, \rho, \sigma} \eval \config{\clo{\overline{x}}{b}{\rho_\theta}, \sigma_0}$: the target expression (function name), evaluates to a closure $\clo{\overline{x}}{b}{\rho_\theta}$ and state $\sigma_0$. This will always be the case for a function call or anonymous lambda.
+	\item $\config{e_i, \rho, \sigma_{i-1}} \eval \config{v_i, \sigma_i} \quad (1 \le i \le n)$: each expression (chaining states from $\sigma_0$) evaluates to some value $v_i$ and new state.
+	\item $\overline{\ell} \notin \mathrm{dom}(\sigma_n)$: for each $\ell_i$ we have chosen a location that $\sigma$ doesn't point to. Implementation of this is easy in most programming paradigms, especially in OOP as we are.
+	\item $\config{b, \rho_\theta[\overline{x} \mapsto \overline{\ell}], \sigma_n[\overline{\ell} \mapsto \overline{v}]} \eval \config{\mathsf{ret}\ v, \sigma'}$: the function body $b$ in the \emph{closure's} environment $\rho_\theta$ and final state $\sigma_n$ with each $x_i$ bound to a value $v_i$ in location $\ell_i$, evaluates to a $\mathsf{ret}\ v$ statement (the function body has returned a value). Note that returning a value is mandatory in a DIMPL \emph{function} and \emph{forbidden} in the top level program statements.
+\end{enumerate}
+The expression itself evaluates to a value $v$ returned from the function.
+
+\begin{mathpar}
+	\SWHILET \\ 
+	\SWHILERET
+\end{mathpar}	
+
+These rules show examples of outcome threading in while loops. 
+We see that not only is while false a leaf of the while tree, but so is a $\mathsf{return}$ outcome. This means that even if the condition is true, the while loop is never ran again, and the while loop as a whole evaluates to a $\kw{ret}\ v$ outcome.
+
+% ==========================================================================
+\section{Implementation}
+% Technical details + match with the formal semantics. Keep tight:
+%   - host language (C#); pipeline Lexer -> Parser -> Type Checker -> AST interp;
+%   - sealed records mirror the grammar one-to-one;
+%   - Env/Ref model rho/sigma;
+%   - ONE correspondence example (e.g. E_Var) tying code to a rule;
+%   - note limitations: monomorphic lambdas; numeric precision/overflow.
+The implementation is written in \texttt{C\#}.
+
+The main interpreter of DIMPL is \lstinline|P-PROG.Execute()|.
+\subsection{Interpreter \& Type Checking}
+The interpreter is a tree-walker in the style of~\cite{nystrom2021crafting}. Each form of grammar maps 1-1 to a \lstinline|sealed record| structural element. Each \lstinline|record| holds exactly the information that it requires in order to execute. They inherit an interface depending on what terminal the form is ($e\ :=\ e\oplus e \mapsto$ \lstinline|record E_OP(IExpr E1, Operation Op, IExpr E2) : IExpr|, $e\mapsto$ \lstinline|IExpr|, $e\oplus e\mapsto$ \lstinline|E_OP|). Each interface (\lstinline|IExpr|, \lstinline|IStmt|, \lstinline|IBlock|, \lstinline|IProg|), holds a semantic method, and a type check method. Each forms methods implements the semantics and type checking rules for each rule in which the form is used.
+
+The type checking static class holds functions \lstinline|Neg, Sig, Widen, Assignable|, which the typing rules use.
+
+\subsubsection{Limitations}
+\begin{itemize}[nosep]
+	\item Each numeric value holds one of \lstinline|ulong, long, double|. When widening, there is a possibility of overflow. Widening $\kw{Nat}$ to $\kw{Int}$ requires \lstinline|long v = long.Parse(ulong u)|, where sufficiently large $\kw{Nat}$'s can be parsed incorrectly.
+	\item Lambdas are monomorphic. They can only be defined on specific types, meaning that separate lambdas would need to be defined for each type. We do however, allow some numeric polymorphism with the sub-typing rules.
+\end{itemize}
+
+\subsection{Lexer}
+The Lexer is a monolithic class that takes a string of text and converts it to a list of tokens. Tokens are again \lstinline|records| that contain a \lstinline|TokenType| $\in\{\texttt{PLUS, IDENTIFIER, NAT\_LIT, L\_PAREN, ...}\}$, and a lexeme, the string that the token refers too. This is most important for \texttt{IDENTIFIER}, where the lexeme is the variable name.
+
+The lexer works by first checking two sequential characters for a match of a symbol like \texttt{==, ||, =>}, then a single character symbol (\texttt{=, +, <}), then falling through to consume the next number or word.
+
+\subsection{Parsing}
+
+Parsing is implemented as a Pratt parser, using the parselet formulation of~\cite{nystrom2021crafting}~\cite{nystrom2011pratt}.
+
+There is a central dispatch parser class that holds the tokens and position of the parser, and \lstinline|Check(TokenType t),Expect(TokenType t),Advance(),Peek()| methods.
+
+Each \lstinline|IExpr| and \lstinline|IStmt| have a corresponding \lstinline|I(Pre,Post)fixExpressionParselet| or \lstinline|IStmtParselet|. This is a small class that implements the parsing rules of the form, using the parsers methods. Essentially, they  define the order in which symbols must appear, then build an element, optionally recursively.
+
+% ==========================================================================
+\section{Distinctive-Feature Example Program}
+% 1--2 paragraphs. A higher-order program -- e.g. a function that RETURNS a
+% closure capturing a local variable (make_adder style). Show the source,
+% state what it demonstrates, and how it uses closures + static scoping.
+
+\begin{lstlisting}[title=Lambdas,tabsize=4]
+	Var base : Int = Read;
+	Var addBase : (Int) -> Int = Lambda (n : Int) : Int => n + base;
+	Var abs : (Int) -> Int = Lambda (n : Int) : Int => n >= 0 ? n : -n;
+	Func Thrice (f : (Int) -> Int, x : Int) : Int = {
+		Ret f(f(f(x)));
+	};
+	Print addBase(10);         
+	Print abs(-7);             
+	Print Thrice(addBase, 0);  
+\end{lstlisting}
+
+This program shows both function and lambda application. We see that lambda expressions are actually just $\kw{Var}$'s of a function type, and we demonstrate that lambda closure values are first-class. 
+
+We can see a bit clearer the meaning of a closure, and how it is used in \texttt{addBase}. The definition \texttt{n + base} uses a variable defined in a previous statement, showing static scoping: Lambda's can see variable's in the environment in which they are \emph{defined}. This is not the case for function definitions. In $\rn{P-PROG}$ we can see that functions are useable before, after, and inside their own, definitions.
+
+% ==========================================================================
+\section{Reflection on AI and Collaboration}
+% 1 paragraph, in your own words. Condense AI_Note.txt honestly; note any
+% collaboration with other students (code + report written independently).
+AI was used as a tutor and checker throughout. For most rules both typing and semantic, it checked my work, catching logical and typesetting errors. It proposed the concept of statement outcomes ($\mathsf{normal}$ and $\mathsf{Ret}\ v$), context threading in statement rules, and the shape of judgements. It wrote \rn{P-PROG} in full. 
+
+During implementation it proposed the runtime state structure, and checked the implementation of the rules, again catching logical errors.
+
+It was used to explain and teach complex concepts such as closures and the full scope of sub-typing, as well as the structure of Pratt parsing.
+
+I did not collaborate with anyone else.
+
+% ==========================================================================
+\printbibliography
+\appendix
+\section{Full Type System Rules}
+% The complete typing rules not shown in Section 2.2.
+\begin{mathpar}
+	\fwidest \and \fneg \\
+	\fsig \\
 	\STREF \and \STTRANS \and \STNATINT \and \STINTREAL \\
 	\TENAT \and \TEREAL \\
 	\TETRUE \and \TEFALSE \\
@@ -427,66 +638,73 @@ and $\mathsf{sig}$ gives the result type of a binary operator.
 	\TBBLOCK \and \TPPROG
 \end{mathpar}
 
-
-\subsection{Operational Semantics}
-% Notation (rho : Var -> Loc, sigma : Loc -> Value, closures, outcomes
-% normal | ret v), the judgement forms, then the DISTINCTIVE rules:
-%   - E-APP (closures, fresh locations, static scoping);
-%   - P-PROG (hoisting: every closure captures rho_g);
-%   - S-WHILE-T / S-WHILE-RET (outcome threading).
-% Trivial rules (E-NUM, E-VAR, S-ASSIGN, B-SEQ, ...) -> Appendix B.
-%
-\begin{mathpar}
-	\ENUM \and \ETRUE \and \EFALSE \and \ELAMBDA \\
-	\ENEG \and \EOP \\
-	\EAPP \\ 
-	\ECONDT \and \ECONDF \\
-	\SVAR \and \SREAD \and \SASSIGN \\
-	\SWHILET \and \SWHILEF \and \SWHILERET \\
-	\SCONDT \and \SCONDF \\
-	\SRET \and \SPRINT \\
-	\BBLOCK \and \BSEQ \and \BRET \\
-	\PPROG
-\end{mathpar}
-
-
-% ==========================================================================
-\section{Implementation}
-% Technical details + match with the formal semantics. Keep tight:
-%   - host language (C#); pipeline Lexer -> Parser -> Type Checker -> AST interp;
-%   - sealed records mirror the grammar one-to-one;
-%   - Env/Ref model rho/sigma;
-%   - ONE correspondence example (e.g. E_Var) tying code to a rule;
-%   - note limitations: monomorphic lambdas; numeric precision/overflow.
-
-
-% ==========================================================================
-\section{Distinctive-Feature Example Program}
-% 1--2 paragraphs. A higher-order program -- e.g. a function that RETURNS a
-% closure capturing a local variable (make_adder style). Show the source,
-% state what it demonstrates, and how it uses closures + static scoping.
-
-
-% ==========================================================================
-\section{Reflection on AI and Collaboration}
-% 1 paragraph, in your own words. Condense AI_Note.txt honestly; note any
-% collaboration with other students (code + report written independently).
-
-
-% ==========================================================================
-\appendix
-
-\section{Full Type System Rules}
-% The complete typing rules not shown in Section 2.2.
-
-
 \section{Full Operational Semantics Rules}
 % The complete reduction rules not shown in Section 2.3.
+{\small
+\begin{mathpar}
+	\ENUM \and \ETRUE \and \EFALSE \and \ELAMBDA \and
+	\ENEG \and \EOP \\
+	\EAPP \and
+	\ECONDT \and \ECONDF \\
+	\SVAR \and \SREAD \and \SASSIGN \and
+	\SWHILEF \and \SCONDT \and \SCONDF \\
+	\SWHILET \and \SWHILERET \and
+	\SRET \and \SPRINT \\
+	\BBLOCK \and \BSEQ \and \BRET \and
+	\PPROG
+\end{mathpar}}
 
+\section{Example Programs}
 
-% --------------------------------------------------------------------------
-% REQUIRED example programs live in /example_programs (source in the repo):
-%   addition, half (floor n/2), factorial, fibonacci, + the distinctive one.
-% --------------------------------------------------------------------------
+\begin{lstlisting}[title=Addition]
+	Var m : Nat = Read;
+	Var n : Nat = Read;
+	Print m + n; 
+\end{lstlisting}
+
+\begin{lstlisting}[title=Half]
+	Var n : Nat = Read;
+	Print n / 2.0;
+\end{lstlisting}
+
+\begin{lstlisting}[title=Factorial]
+	Var n : Nat = Read;
+	
+	Func Fact (n : Int) : Int = {
+		If (n == 0) { Ret 1; } Else { };
+		If (n == 1) { Ret 1; } Else { };
+		Ret n * Fact(n-1);
+	};
+	
+	Print Fact (n);
+\end{lstlisting}
+
+\begin{lstlisting}[title=Fibonacci]
+	Var n : Nat = Read;
+	
+	Func Fib (n : Int) : Nat = {
+		If (n == 0) { Ret 0; } Else { };
+		If (n == 1) { Ret 1; } Else { };
+		Ret Fib(n-1) + Fib(n-2); 
+	};
+	
+	Print Fib(n);
+\end{lstlisting}
+
+\begin{lstlisting}[title=Lambdas]
+	Var base : Int = Read;
+	
+	Var addBase : (Int) -> Int = Lambda (n : Int) : Int => n + base;
+	
+	Var abs : (Int) -> Int = Lambda (n : Int) : Int => n >= 0 ? n : -n;
+	
+	Func Thrice (f : (Int) -> Int, x : Int) : Int = {
+		Ret f(f(f(x)));
+	};
+	
+	Print addBase(10);         
+	Print abs(-7);             
+	Print Thrice(addBase, 0);  
+\end{lstlisting}
 
 \end{document}

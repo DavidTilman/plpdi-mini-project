@@ -11,7 +11,7 @@ public class E_LitParselet : IPrefixExpressionParselet
         Token t = parser.Advance();
         return t.Type switch
         {
-            INT_LIT => new E_Lit(ulong.Parse(t.Lexeme)),
+            NAT_LIT => new E_Lit(ulong.Parse(t.Lexeme)),
             REAL_LIT => new E_Lit(double.Parse(t.Lexeme)),
             TRUE_LIT => new E_Lit(true),
             FALSE_LIT => new E_Lit(false),
@@ -22,7 +22,7 @@ public class E_LitParselet : IPrefixExpressionParselet
 
 public class E_VarParselet : IPrefixExpressionParselet
 {
-    public IExpr Parse(Parser parser) => new E_Var(parser.Expect(IDENT).Lexeme);
+    public IExpr Parse(Parser parser) => new E_Var(parser.Expect(IDENTIFIER).Lexeme);
 }
 
 public class E_UnaryNegateParselet : IPrefixExpressionParselet

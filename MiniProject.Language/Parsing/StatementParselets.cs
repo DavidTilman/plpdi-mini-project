@@ -10,7 +10,7 @@ public class S_VarParselet : IStmtParselet
     public IStmt Parse(Parser parser)
     {
         parser.Expect(VAR);
-        Token ident = parser.Expect(IDENT);
+        Token ident = parser.Expect(IDENTIFIER);
         parser.Expect(COLON);
         Type type = parser.ParseType();
         parser.Expect(EQUALS);
@@ -72,7 +72,7 @@ public class S_AssignParselet : IStmtParselet
 {
     public IStmt Parse(Parser parser)
     {
-        Token ident = parser.Expect(IDENT);
+        Token ident = parser.Expect(IDENTIFIER);
         parser.Expect(ASSIGN);
         return new S_Assign(ident.Lexeme, parser.ParseExpression(0));
     }
