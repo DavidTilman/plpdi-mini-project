@@ -1,3 +1,4 @@
+using System.Text;
 using MiniProject.Language.Lexing;
 using MiniProject.Language.Structure;
 using static MiniProject.Language.Lexing.TokenType;
@@ -22,9 +23,22 @@ public class Parser
     // --- token cursor ---
     public Token Advance() => tokens[pos++];
     public Token Peek() => tokens[pos];
+    public Token Peek(int off) => tokens[pos + off];
     public bool Check(TokenType t) => Peek().Type == t;
     public Token Expect(TokenType t)
-        => Check(t) ? Advance() : throw new ParseException($"Expected {t} got {Peek().Type}.");
+    {
+        if (Check(t))
+            return Advance();
+            
+        StringBuilder sb = new();
+
+        for (int i = Math.Max(pos-10, 0); i < Math.Max(pos+10, tokens.Count - 1); i++)
+        {
+            sb.Append(tokens[i].Lexeme);
+        }
+
+        throw new ParseException($"Expected {t} got {Peek().Type}. {sb}");
+    }
 
     private int GetPrecedence()
         => infixParselets.TryGetValue(Peek().Type, out IInfixExpressionParselet? p) ? p.Bp : 0;
@@ -86,29 +100,29 @@ public class Parser
         return ps;
     }
 
-    // --- declarations:  Func F (params) : t = b ---
-    private D_Func ParseFunc()
-    {
-        Expect(FUNC);
-        Token name = Expect(IDENTIFIER);
-        Expect(L_PAREN);
-        IReadOnlyList<Param> ps = ParseParams();
-        Expect(R_PAREN);
-        Expect(COLON);
-        Type ret = ParseType();
-        Expect(EQUALS);
-        return new D_Func(name.Lexeme, ps, ret, ParseBlock());
-    }
-
     // --- program:  c1; ... ; cn;   where c ::= d | s ---
     public P_Prog ParseProgram()
     {
         List<Com> coms = [];
         while (!Check(EOF))
         {
-            Com c = Check(FUNC) ? new C_Decl(ParseFunc()) : new C_Stmt(ParseStatement());
-            Expect(SEMICOLON);
-            coms.Add(c);
+            IStmtParselet? sp = stmtParselets.GetValueOrDefault(Peek().Type);
+            if (sp is not null)
+            {
+                coms.Add(new C_Stmt(sp.Parse(this)));
+                Expect(SEMICOLON);
+                continue;
+            }
+
+            IDeclarationParselet? dp = declarationParselets.GetValueOrDefault(Peek().Type);
+            if (dp is not null)
+            {
+                coms.Add(new C_Decl(dp.Parse(this)));
+                Expect(SEMICOLON);
+                continue;
+            }
+
+            throw new ParseException($"No suitable parser found for {Peek().Type}.");            
         }
         return new P_Prog(coms);
     }
@@ -118,11 +132,13 @@ public class Parser
     readonly Dictionary<TokenType, IInfixExpressionParselet> infixParselets = [];
     readonly Dictionary<TokenType, IStmtParselet> stmtParselets = [];
     readonly Dictionary<TokenType, ITypeParselet> typeParselets = [];
+    readonly Dictionary<TokenType, IDeclarationParselet> declarationParselets = [];
 
     public void Register(TokenType t, IPrefixExpressionParselet p) => prefixParselets[t] = p;
     public void Register(TokenType t, IInfixExpressionParselet p) => infixParselets[t] = p;
     public void Register(TokenType t, IStmtParselet p) => stmtParselets[t] = p;
     public void Register(TokenType t, ITypeParselet p) => typeParselets[t] = p;
+    public void Register(TokenType t, IDeclarationParselet p) => declarationParselets[t] = p;
 
     private void RegisterParselets()
     {
@@ -161,8 +177,13 @@ public class Parser
 
         // types
         BaseTypeParselet baseType = new();
-        Register(NAT_TYPE, baseType); Register(INT_TYPE, baseType);
-        Register(REAL_TYPE, baseType); Register(BOOL_TYPE, baseType);
+        Register(NAT_TYPE, baseType); 
+        Register(INT_TYPE, baseType);
+        Register(REAL_TYPE, baseType); 
+        Register(BOOL_TYPE, baseType);
         Register(L_PAREN, new FuncTypeParselet());
+
+        // declarations
+        Register(FUNC, new D_FuncParslet());
     }
 }

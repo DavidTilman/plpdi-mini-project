@@ -22,6 +22,7 @@ public sealed record S_Decl(string Variable, Type Type, IExpr Expr) : IStmt
     public TypingContext TypeCheck(TypingContext context, Type? _)
     {
         Type expT = Expr.TypeCheck(context);
+
         if (!TypeChecker.Assignable(expT, Type)) 
             throw new TypeCheckerException($"{expT} is not assignable to {Type}.");
         return context.Bind(Variable, Type);
@@ -140,7 +141,7 @@ public sealed record S_Print(IExpr Expr) : IStmt
     public (Outcome, Env) Execute(Env Env)
     {
         Value v = Expr.Evaluate(Env);
-        Console.WriteLine(v.Show());
+        Console.WriteLine(v.Show(Env));
         return (new O_Normal(), Env);
     }
 

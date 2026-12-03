@@ -23,7 +23,7 @@ public sealed record P_Prog(IReadOnlyList<Com> Commands) : IProg
                 if (!seen_param.Add(p.Name))
                     throw new Exception($"Function {func.Name} has duplicate parameters {p.Name}.");
         }
-
+        
         Env global_env = new([]);
         
         foreach (D_Func func in Funcs)
@@ -53,6 +53,7 @@ public sealed record P_Prog(IReadOnlyList<Com> Commands) : IProg
                 throw new TypeCheckerException($"Duplicate parameter name {f.Name}.");
             vars.Add(f.Name, new T_Func([.. f.Params.Select(x => x.Type)], f.ReturnType));
         }
+
         TypingContext master = new(vars.ToImmutableDictionary());
         
         foreach (D_Func f in Funcs) {

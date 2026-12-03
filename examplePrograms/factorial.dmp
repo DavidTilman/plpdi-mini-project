@@ -8,4 +8,4 @@ Func Fact (n : Int) : Int = {
     Ret n * Fact(n-1);
 };
 
-Print Fact (n);
+Print Fact(n);

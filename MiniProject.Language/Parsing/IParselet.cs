@@ -25,3 +25,8 @@ public interface ITypeParselet
 {
     Type Parse(Parser parser);
 }
+
+public interface IDeclarationParselet
+{
+    Decl Parse(Parser parser);
+}

@@ -16,4 +16,5 @@ public sealed record Env(ImmutableDictionary<string, Ref> Vars)
 
     public Env Bind(string name, Value val)
         => this with { Vars = Vars.SetItem(name, new Ref(val)) };
+
 }

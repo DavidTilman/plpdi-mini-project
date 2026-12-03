@@ -19,7 +19,6 @@ public class Lexer
         { '{', L_BRACE },
         { '}', R_BRACE },
         { ',', COMMA },
-        { '.', DOT },
         { ':', COLON },
         { ';', SEMICOLON },
         { '?', QUESTION },
